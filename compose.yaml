@@ -1,0 +1,47 @@
+services:
+    # Server
+    app:
+        build:
+            context: .
+            dockerfile: Dockerfile
+        container_name: mailer_app
+        volumes:
+            - ./src:/app/src
+        env_file:
+            - .env
+        environment:
+            RABBITMQ_HOST: rabbit
+        depends_on:
+            rabbit:
+                condition: service_healthy
+        networks:
+            - app-net
+
+    # Message broker
+    rabbit:
+        image: rabbitmq:4.4.1-management-alpine
+        ports:
+            - '15672:15672'
+            - '${RABBITMQ_PORT:-5672}:${RABBITMQ_PORT:-5672}'
+        environment:
+            RABBITMQ_DEFAULT_USER: ${RABBITMQ_USER}
+            RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASS}
+        volumes:
+            - rabbitmq_data:/var/lib/rabbitmq
+        healthcheck:
+            test: ['CMD', 'rabbitmq-diagnostics', '-q', 'ping']
+            interval: 10s
+            timeout: 5s
+            retries: 5
+        networks:
+            - app-net
+            - rabbitmq-net
+
+volumes:
+    rabbitmq_data:
+
+networks:
+    app-net:
+        driver: bridge
+    rabbitmq-net:
+        external: true

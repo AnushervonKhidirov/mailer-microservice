@@ -1,0 +1,18 @@
+{
+    "compilerOptions": {
+        "strictNullChecks": true,
+        "strictBindCallApply": true,
+        "strictFunctionTypes": true,
+        "strict": true,
+        "types": ["bun", "node"],
+        "module": "preserve",
+        "moduleResolution": "bundler",
+        "resolveJsonModule": true,
+        "paths": {
+            "@config/*": ["./src/config/*"],
+            "@queue/*": ["./src/queue/*"],
+            "@worker/*": ["./src/worker/*"],
+            "@type/*": ["./src/type/*"]
+        }
+    }
+}
