@@ -1,5 +1,5 @@
 const DEFAULT_HOST = 'smtp.gmail.com';
-const DEFAULT_PORT = 465;
+const DEFAULT_PORT = 587;
 
 export class SmtpConfig {
     readonly host: string;
@@ -14,7 +14,7 @@ export class SmtpConfig {
 
         this.host = Bun.env.SMTP_HOST ?? DEFAULT_HOST;
         this.port = Bun.env.SMTP_PORT ? Number.parseInt(Bun.env.SMTP_PORT) : DEFAULT_PORT;
-        this.secure = Bun.env.SMTP_SECURE !== 'true';
+        this.secure = Bun.env.SMTP_SECURE === 'true';
         this.user = Bun.env.SMTP_USER;
         this.password = Bun.env.SMTP_PASS;
     }
