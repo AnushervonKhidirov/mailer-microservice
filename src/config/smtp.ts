@@ -9,7 +9,7 @@ export class SmtpConfig {
     readonly password: string;
 
     constructor() {
-        if (!Bun.env.SMTP_USER) throw new Error('user for SMTP was not provided');
+        if (!Bun.env.SMTP_USER) throw new Error('username for SMTP was not provided');
         if (!Bun.env.SMTP_PASS) throw new Error('password for SMTP was not provided');
 
         this.host = Bun.env.SMTP_HOST ?? DEFAULT_HOST;

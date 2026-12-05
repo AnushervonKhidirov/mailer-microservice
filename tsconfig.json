@@ -12,6 +12,7 @@
             "@config/*": ["./src/config/*"],
             "@queue/*": ["./src/queue/*"],
             "@worker/*": ["./src/worker/*"],
+            "@logger/*": ["./src/logger/*"],
             "@type/*": ["./src/type/*"]
         }
     }

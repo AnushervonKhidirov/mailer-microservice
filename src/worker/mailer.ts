@@ -1,6 +1,7 @@
 import { createTransport, Mail, NodemailerError } from 'nodemailer';
 import { SmtpConfig } from '@config/smtp';
 import { Message } from '@type/mail';
+import { logger } from '@logger/logger';
 
 export class Mailer implements IMailer {
     private readonly transporter: Mail;
@@ -20,29 +21,34 @@ export class Mailer implements IMailer {
     async send(message: Message) {
         try {
             const info = await this.transporter.sendMail(message);
-            console.log('Message sent:', info.messageId);
+            logger.info('Message sent: ' + info.messageId);
 
             if (info.rejected && info.rejected.length > 0) {
-                console.warn('Some recipients were rejected:', info.rejected);
+                logger.warn('Some recipients were rejected: ' + info.rejected.join(', '));
             }
         } catch (err) {
             if (isNodemailerError(err)) {
+                let errorMessage: string;
+
                 switch (err.code) {
                     case 'ECONNECTION':
                     case 'ETIMEDOUT':
-                        console.error('Network error - retry later:', err.message);
+                        errorMessage = 'Network error: ' + err.message;
                         break;
                     case 'EAUTH':
-                        console.error('Authentication failed:', err.message);
+                        errorMessage = 'Authentication failed: ' + err.message;
                         break;
                     case 'EENVELOPE':
-                        console.error('Invalid envelope:', err.message, err.rejected || []);
+                        errorMessage =
+                            'Invalid envelope: ' + err.message + '. Rejected: ' + (err.rejected || []).join(', ');
                         break;
                     default:
-                        console.error('Send failed:', err.message);
+                        errorMessage = 'Send failed: ' + err.message;
                 }
+
+                logger.error(errorMessage);
             } else {
-                console.error('Unknown error:', err);
+                logger.error(err, 'Error while sending an email');
             }
         }
     }

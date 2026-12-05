@@ -1,6 +1,9 @@
 # deps
 node_modules/
 
+# logger
+logs
+
 # environments
 .env
 .env.*
