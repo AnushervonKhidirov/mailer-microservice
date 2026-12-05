@@ -14,24 +14,33 @@ export class EmailWorker {
         this.mailer = mailer;
     }
 
-    async consume() {
+    async init() {
         try {
             this.ch = await this.rmq.createChanel(this.queue);
-
-            this.ch.consume(async msg => {
-                if (!msg) return;
-                const raw = msg.content.toString('utf8');
-
-                try {
-                    const message = JSON.parse(raw) as unknown;
-                    if (isMessage(message)) await this.mailer.send(message);
-                } catch (err) {
-                    logger.error(err, 'Invalid JSON in message');
-                }
-            });
         } catch (err) {
             logger.fatal(err);
         }
+    }
+
+    consume() {
+        if (!this.ch) throw new Error('EmailWorker: chanel was not created');
+
+        this.ch.consume(async msg => {
+            if (!msg) return;
+            const raw = msg.content.toString('utf8');
+
+            try {
+                const message = JSON.parse(raw) as unknown;
+                if (isMessage(message)) await this.mailer.send(message);
+            } catch (err) {
+                logger.error(err, 'Invalid JSON in message');
+            }
+        });
+    }
+
+    async close() {
+        if (!this.ch) throw new Error('EmailWorker: chanel was not created');
+        await this.ch.close();
     }
 }
 

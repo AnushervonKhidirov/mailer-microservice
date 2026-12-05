@@ -11,7 +11,7 @@ export class RabbitMQ {
     }
 
     async connect() {
-        if (this.conn) throw new Error('connection already exist');
+        if (this.conn) throw new Error('RabbitMQ: connection already exist');
 
         const options = {
             protocol: this.cfg.protocol,
@@ -25,7 +25,7 @@ export class RabbitMQ {
     }
 
     async createChanel(queue: string): Promise<RabbitMqChannel> {
-        if (!this.conn) throw new Error('create connection first');
+        if (!this.conn) throw new Error('RabbitMQ: create connection first');
 
         const ch = new RabbitMqChannel(queue);
         await ch.create(this.conn, { durable: true, arguments: { 'x-queue-type': 'quorum' } });
@@ -54,14 +54,14 @@ export class RabbitMqChannel {
     }
 
     produce(msg: Message) {
-        if (!this.ch) throw new Error('channel was not created');
+        if (!this.ch) throw new Error('RabbitMqChannel: channel was not created');
 
         const message = JSON.stringify(msg);
         this.ch.sendToQueue(this.queue, Buffer.from(message));
     }
 
     async consume(onMessage: (msg: ConsumeMessage | null) => Promise<void>, options?: Options.Consume) {
-        if (!this.ch) throw new Error('channel was not created');
+        if (!this.ch) throw new Error('RabbitMqChannel: channel was not created');
         return await this.ch.consume(this.queue, onMessage, options);
     }
 

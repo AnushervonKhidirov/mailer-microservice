@@ -12,7 +12,9 @@ async function run() {
         const emailWorker = new EmailWorker(rmq, 'mail.send', mailer);
 
         await rmq.connect();
-        await emailWorker.consume();
+        await emailWorker.init();
+
+        emailWorker.consume();
     } catch (err) {
         logger.fatal(err, 'unable to connect to RabbitMq');
     }
