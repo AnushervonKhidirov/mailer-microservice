@@ -26,10 +26,10 @@ async function run() {
 
             try {
                 await emailWorker.close();
-                logger.info(`${signal} | Channel closed`);
+                logger.info('Channel closed');
 
                 await rmq.close();
-                logger.info(`${signal} | RabbitMQ closed`);
+                logger.info('RabbitMQ closed');
 
                 process.exit(exitCode);
             } catch (err) {
