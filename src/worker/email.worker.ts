@@ -1,15 +1,14 @@
-import { isMessage } from '@type/mail';
-import { IRabbitMq, IRabbitMqChannel } from '@queue/rabbitmq';
-import { IMailer } from './mailer';
-import { logger } from '../logger/logger';
+import { Options, ConsumeMessage, Replies } from 'amqplib';
+import { Message, isMessage } from '@type/mail';
+import { logger } from '@logger/logger';
 
 export class EmailWorker {
-    private readonly rmq: IRabbitMq;
+    private readonly rmq: ChannelCreator;
     private readonly queue: string;
-    private readonly mailer: IMailer;
-    private ch: IRabbitMqChannel | null = null;
+    private readonly mailer: Mailer;
+    private ch: Consumer | null = null;
 
-    constructor(rmq: IRabbitMq, queue: string, mailer: IMailer) {
+    constructor(rmq: ChannelCreator, queue: string, mailer: Mailer) {
         this.rmq = rmq;
         this.queue = queue;
         this.mailer = mailer;
@@ -35,3 +34,17 @@ export class EmailWorker {
         }
     }
 }
+
+interface ChannelCreator {
+    createChanel(queue: string): Promise<Consumer>;
+}
+
+interface Consumer {
+    consume(onMessage: messageFn, options?: Options.Consume): Promise<Replies.Consume>;
+    close(): Promise<void>;
+}
+
+interface Mailer {
+    send(message: Message): Promise<void>;
+}
+type messageFn = (msg: ConsumeMessage | null) => Promise<void>;

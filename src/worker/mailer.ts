@@ -3,7 +3,7 @@ import { SmtpConfig } from '@config/smtp';
 import { Message } from '@type/mail';
 import { logger } from '@logger/logger';
 
-export class Mailer implements IMailer {
+export class Mailer {
     private readonly transporter: Mail;
 
     constructor(cfg: SmtpConfig) {
@@ -52,10 +52,6 @@ export class Mailer implements IMailer {
             }
         }
     }
-}
-
-export interface IMailer {
-    send(message: Message): Promise<void>;
 }
 
 function isNodemailerError(err: unknown): err is NodemailerError {

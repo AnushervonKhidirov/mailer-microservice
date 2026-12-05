@@ -1,8 +1,8 @@
-import { connect, ChannelModel, Options, Channel, ConsumeMessage, Replies } from 'amqplib';
+import { connect, ChannelModel, Options, Channel, ConsumeMessage } from 'amqplib';
 import { RabbitMQConfig } from '@config/rabbit-mq';
 import { Message } from '@type/mail';
 
-export class RabbitMQ implements IRabbitMq {
+export class RabbitMQ {
     private readonly cfg: RabbitMQConfig;
     private conn: ChannelModel | null = null;
 
@@ -24,7 +24,7 @@ export class RabbitMQ implements IRabbitMq {
         this.conn = await connect(options);
     }
 
-    async createChanel(queue: string): Promise<IRabbitMqChannel> {
+    async createChanel(queue: string): Promise<RabbitMqChannel> {
         if (!this.conn) throw new Error('create connection first');
 
         const ch = new RabbitMqChannel(queue);
@@ -38,13 +38,8 @@ export class RabbitMQ implements IRabbitMq {
     }
 }
 
-export interface IRabbitMq {
-    connect(): Promise<void>;
-    createChanel(queue: string): Promise<IRabbitMqChannel>;
-    close(): Promise<void>;
-}
 
-export class RabbitMqChannel implements IRabbitMqChannel {
+export class RabbitMqChannel {
     private readonly queue: string;
     private ch: Channel | null = null;
 
@@ -75,8 +70,3 @@ export class RabbitMqChannel implements IRabbitMqChannel {
     }
 }
 
-export interface IRabbitMqChannel {
-    produce(msg: Message): void;
-    consume(onMessage: (msg: ConsumeMessage | null) => Promise<void>, options?: Options.Consume): Promise<Replies.Consume>;
-    close(): Promise<void>;
-}

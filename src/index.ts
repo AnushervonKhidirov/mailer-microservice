@@ -15,7 +15,6 @@ async function run() {
         await emailWorker.consume();
     } catch (err) {
         logger.fatal(err, 'unable to connect to RabbitMq');
-        return;
     }
 }
 
