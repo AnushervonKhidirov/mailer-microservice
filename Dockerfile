@@ -9,6 +9,4 @@ COPY src ./
 
 RUN bun install
 
-USER bun
-
 CMD [ "bun", "dev" ]
