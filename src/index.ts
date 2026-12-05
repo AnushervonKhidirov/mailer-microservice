@@ -22,29 +22,28 @@ async function run() {
         return async function (signal: string, exitCode: number) {
             if (isShuttingDown) return;
             isShuttingDown = true;
-
             logger.info(`Received ${signal}. Starting graceful shutdown`);
 
-            await emailWorker.close();
-            logger.info(`${signal} | Channel closed`);
+            try {
+                await emailWorker.close();
+                logger.info(`${signal} | Channel closed`);
 
-            await rmq.close();
-            logger.info(`${signal} | RabbitMQ closed`);
+                await rmq.close();
+                logger.info(`${signal} | RabbitMQ closed`);
 
-            process.exit(exitCode);
+                process.exit(exitCode);
+            } catch (err) {
+                logger.fatal(err, 'Graceful shutdown timed out; forcing exit.');
+                process.exit(1);
+            }
         };
     } catch (err) {
-        logger.fatal(err, 'unable to connect to RabbitMq');
-        return shutdownDefault;
+        logger.fatal(err);
+        process.exit(1);
     }
 }
 
-function shutdownDefault(signal: string, exitCode: number) {
-    logger.info(`Received ${signal}. Starting graceful shutdown`);
-    process.exit(exitCode);
-}
-
-const shutdown = (await run()) ?? shutdownDefault;
+const shutdown = await run();
 
 process.on('SIGTERM', () => shutdown('SIGTERM', 0));
 process.on('SIGINT', () => shutdown('SIGINT', 0));
