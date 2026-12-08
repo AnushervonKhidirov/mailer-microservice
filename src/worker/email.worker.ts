@@ -1,4 +1,4 @@
-import { Options, ConsumeMessage, Replies } from 'amqplib';
+import { Channel } from 'amqplib';
 import { Message, isMessage } from '@type/mail';
 import { logger } from '@logger/logger';
 
@@ -6,7 +6,7 @@ export class EmailWorker {
     private readonly rmq: ChannelCreator;
     private readonly queue: string;
     private readonly mailer: Mailer;
-    private ch: Consumer | null = null;
+    private ch: Channel | null = null;
 
     constructor(rmq: ChannelCreator, queue: string, mailer: Mailer) {
         this.rmq = rmq;
@@ -25,15 +25,17 @@ export class EmailWorker {
     consume() {
         if (!this.ch) throw new Error('EmailWorker: chanel was not created');
 
-        this.ch.consume(async msg => {
+        this.ch.consume(this.queue, async msg => {
             if (!msg) return;
             const raw = msg.content.toString('utf8');
 
             try {
                 const message = JSON.parse(raw) as unknown;
-                if (isMessage(message)) await this.mailer.send(message);
+                if (!isMessage(message)) throw new Error('EmailWorker | wrong message type');
+                await this.mailer.send(message);
+                this.ch!.ack(msg);
             } catch (err) {
-                logger.error(err, 'Invalid JSON in message');
+                logger.error(err);
             }
         });
     }
@@ -45,15 +47,9 @@ export class EmailWorker {
 }
 
 interface ChannelCreator {
-    createChanel(queue: string): Promise<Consumer>;
-}
-
-interface Consumer {
-    consume(onMessage: messageFn, options?: Options.Consume): Promise<Replies.Consume>;
-    close(): Promise<void>;
+    createChanel(queue: string): Promise<Channel>;
 }
 
 interface Mailer {
     send(message: Message): Promise<void>;
 }
-type messageFn = (msg: ConsumeMessage | null) => Promise<void>;
