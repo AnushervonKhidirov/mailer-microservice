@@ -24,7 +24,7 @@ export class EmailWorker {
 
     consume() {
         if (!this.ch) throw new Error('EmailWorker: chanel was not created');
-        this.ch.consume(this.queue, this.messageHandler, { noAck: true });
+        this.ch.consume(this.queue, this.messageHandler);
     }
 
     async close() {
