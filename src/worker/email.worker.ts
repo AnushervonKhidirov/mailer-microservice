@@ -1,4 +1,4 @@
-import { Channel } from 'amqplib';
+import { Channel, ConsumeMessage } from 'amqplib';
 import { Message, isMessage } from '@type/mail';
 import { logger } from '@logger/logger';
 
@@ -24,25 +24,26 @@ export class EmailWorker {
 
     consume() {
         if (!this.ch) throw new Error('EmailWorker: chanel was not created');
-
-        this.ch.consume(this.queue, async msg => {
-            if (!msg) return;
-            const raw = msg.content.toString('utf8');
-
-            try {
-                const message = JSON.parse(raw) as unknown;
-                if (!isMessage(message)) throw new Error('EmailWorker | wrong message type');
-                await this.mailer.send(message);
-                this.ch!.ack(msg);
-            } catch (err) {
-                logger.error(err);
-            }
-        });
+        this.ch.consume(this.queue, this.messageHandler, { noAck: true });
     }
 
     async close() {
         if (!this.ch) throw new Error('EmailWorker: chanel was not created');
         await this.ch.close();
+    }
+
+    private async messageHandler(msg: ConsumeMessage | null) {
+        if (!msg) return;
+        const raw = msg.content.toString('utf8');
+
+        try {
+            const message = JSON.parse(raw) as unknown;
+            if (!isMessage(message)) throw new Error('EmailWorker | wrong message type');
+            await this.mailer.send(message);
+            this.ch!.ack(msg);
+        } catch (err) {
+            logger.error(err);
+        }
     }
 }
 
