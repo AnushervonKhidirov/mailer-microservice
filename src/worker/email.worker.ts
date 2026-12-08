@@ -33,17 +33,18 @@ export class EmailWorker {
     }
 
     private async messageHandler(msg: ConsumeMessage | null) {
-        if (!msg) return;
+        if (!msg || !this.ch) return;
         const raw = msg.content.toString('utf8');
 
         try {
             const message = JSON.parse(raw) as unknown;
             if (!isMessage(message)) throw new Error('EmailWorker | wrong message type');
             await this.mailer.send(message);
-            this.ch!.ack(msg);
         } catch (err) {
-            logger.error(err);
+            logger.error({ errData: err, message: msg });
         }
+
+        this.ch.ack(msg);
     }
 }
 
