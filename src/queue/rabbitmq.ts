@@ -1,35 +1,30 @@
-import { connect, ChannelModel, Options, Channel, ConsumeMessage } from 'amqplib';
+import { connect, ChannelModel, Options, Channel } from 'amqplib';
 import { RabbitMQConfig } from '@config/rabbit-mq';
-import { Message } from '@type/mail';
 
 export class RabbitMQ {
-    private readonly cfg: RabbitMQConfig;
+    private readonly cfg: Options.Connect;
     private conn: ChannelModel | null = null;
 
     constructor(cfg: RabbitMQConfig) {
-        this.cfg = cfg;
+        this.cfg = {
+            protocol: cfg.protocol,
+            hostname: cfg.host,
+            port: cfg.port,
+            username: cfg.user,
+            password: cfg.password,
+        };
     }
 
     async connect() {
         if (this.conn) throw new Error('RabbitMQ: connection already exist');
-
-        const options = {
-            protocol: this.cfg.protocol,
-            hostname: this.cfg.host,
-            port: this.cfg.port,
-            username: this.cfg.user,
-            password: this.cfg.password,
-        };
-
-        this.conn = await connect(options);
+        this.conn = await connect(this.cfg);
     }
 
-    async createChanel(queue: string): Promise<RabbitMqChannel> {
+    async createChanel(queue: string): Promise<Channel> {
         if (!this.conn) throw new Error('RabbitMQ: create connection first');
 
-        const ch = new RabbitMqChannel(queue);
-        await ch.create(this.conn, { durable: true, arguments: { 'x-queue-type': 'quorum' } });
-
+        const ch = await this.conn.createChannel();
+        ch.assertQueue(queue, { durable: true, arguments: { 'x-queue-type': 'quorum' } });
         return ch;
     }
 
@@ -37,36 +32,3 @@ export class RabbitMQ {
         if (this.conn) await this.conn.close();
     }
 }
-
-
-export class RabbitMqChannel {
-    private readonly queue: string;
-    private ch: Channel | null = null;
-
-    constructor(queue: string) {
-        this.queue = queue;
-    }
-
-    async create(conn: ChannelModel, options: Options.AssertQueue) {
-        this.ch = await conn.createChannel();
-        this.ch.assertQueue(this.queue, options);
-        return this.ch;
-    }
-
-    produce(msg: Message) {
-        if (!this.ch) throw new Error('RabbitMqChannel: channel was not created');
-
-        const message = JSON.stringify(msg);
-        this.ch.sendToQueue(this.queue, Buffer.from(message));
-    }
-
-    async consume(onMessage: (msg: ConsumeMessage | null) => Promise<void>, options?: Options.Consume) {
-        if (!this.ch) throw new Error('RabbitMqChannel: channel was not created');
-        return await this.ch.consume(this.queue, onMessage, options);
-    }
-
-    async close() {
-        if (this.ch) await this.ch.close();
-    }
-}
-
